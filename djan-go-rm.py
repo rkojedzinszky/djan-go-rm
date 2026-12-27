@@ -26,6 +26,13 @@ GO_INT32 = "int32"
 GO_FLOAT64 = "float64"
 GO_DATETIME = "time.Time"
 GO_TIMEDELTA = "time.Duration"
+GO_RANGE_TYPES = {
+    pgfields.IntegerRangeField: "pgtype.Range[int32]",
+    pgfields.BigIntegerRangeField: "pgtype.Range[int64]",
+    pgfields.DecimalRangeField: "pgtype.Range[pgtype.Numeric]",
+    pgfields.DateRangeField: "pgtype.Range[pgtype.Date]",
+    pgfields.DateTimeRangeField: "pgtype.Range[pgtype.Timestamptz]",
+}
 GO_STRING = "string"
 GO_NETIP = "net.IP"
 GO_HARDWAREADDR = "net.HardwareAddr"
@@ -151,6 +158,11 @@ class Field:
         return arrayprefix + self._get_type_basic(f)
 
     def _get_type_basic(self, f):
+        for field_type, go_type in GO_RANGE_TYPES.items():
+            if isinstance(f, field_type):
+                self.model.external_packages.add("github.com/jackc/pgx/v5/pgtype")
+                return go_type
+
         if isinstance(f, (fields.BooleanField, fields.NullBooleanField)):
             return GO_BOOL
         if isinstance(f, (fields.BigIntegerField, fields.BigAutoField)):
